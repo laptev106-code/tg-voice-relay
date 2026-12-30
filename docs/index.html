@@ -9,140 +9,379 @@
   <style>
     :root {
       color-scheme: light dark;
-      --bg-light: #f4f6f9;
-      --bg-dark: #0e141b;
+      --bg-light: #f2f5f9;
+      --bg-dark: #0b1118;
       --surface-light: #ffffff;
-      --surface-dark: #17212b;
-      --surface-2-light: #e8eef4;
-      --surface-2-dark: #212e3b;
-      --border-light: #d0dae5;
-      --border-dark: #2d3e50;
+      --surface-dark: #151e29;
+      --surface-2-light: #e8eef5;
+      --surface-2-dark: #1d2938;
       --text-light: #0f172a;
       --text-dark: #f1f5f9;
-      --muted-light: #526071;
-      --muted-dark: #94a3b8;
+      --muted-light: #5c6b7c;
+      --muted-dark: #8fa3b8;
       --accent-light: #0284c7;
       --accent-dark: #38bdf8;
       --accent-ink-light: #ffffff;
-      --accent-ink-dark: #06283d;
+      --accent-ink-dark: #062538;
       --danger-light: #dc2626;
       --danger-dark: #f87171;
       --ok-light: #15803d;
       --ok-dark: #4ade80;
+      --shadow-light: 0 8px 28px -12px rgba(15, 23, 42, 0.14), 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-dark: 0 12px 32px -12px rgba(0, 0, 0, 0.6);
 
       --bg: var(--tg-theme-bg-color, var(--bg-dark));
       --surface: var(--tg-theme-secondary-bg-color, var(--surface-dark));
-      --surface-2: var(--surface-2-dark);
-      --border: var(--border-dark);
+      --surface-elevated: var(--tg-theme-section-bg-color, var(--surface));
+      --surface-2: color-mix(in srgb, var(--text) 6%, var(--surface));
+      --border: color-mix(in srgb, var(--text) 12%, transparent);
+      --border-strong: color-mix(in srgb, var(--text) 20%, transparent);
       --text: var(--tg-theme-text-color, var(--text-dark));
       --muted: var(--tg-theme-hint-color, var(--muted-dark));
       --accent: var(--tg-theme-button-color, var(--accent-dark));
       --accent-ink: var(--tg-theme-button-text-color, var(--accent-ink-dark));
       --danger: var(--danger-dark);
       --ok: var(--ok-dark);
+      --card-shadow: var(--shadow-dark);
+      --glow-color: color-mix(in srgb, var(--accent) 18%, transparent);
     }
+
     @media (prefers-color-scheme: light) {
-      :root {
+      :root:not([data-tg-scheme="dark"]) {
         --bg: var(--tg-theme-bg-color, var(--bg-light));
         --surface: var(--tg-theme-secondary-bg-color, var(--surface-light));
-        --surface-2: var(--surface-2-light);
-        --border: var(--border-light);
+        --surface-elevated: var(--tg-theme-section-bg-color, var(--surface-light));
         --text: var(--tg-theme-text-color, var(--text-light));
         --muted: var(--tg-theme-hint-color, var(--muted-light));
         --accent: var(--tg-theme-button-color, var(--accent-light));
         --accent-ink: var(--tg-theme-button-text-color, var(--accent-ink-light));
         --danger: var(--danger-light);
         --ok: var(--ok-light);
+        --card-shadow: var(--shadow-light);
+        --glow-color: color-mix(in srgb, var(--accent) 14%, transparent);
       }
     }
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    :root[data-tg-scheme="light"] {
+      --bg: var(--tg-theme-bg-color, var(--bg-light));
+      --surface: var(--tg-theme-secondary-bg-color, var(--surface-light));
+      --surface-elevated: var(--tg-theme-section-bg-color, var(--surface-light));
+      --text: var(--tg-theme-text-color, var(--text-light));
+      --muted: var(--tg-theme-hint-color, var(--muted-light));
+      --accent: var(--tg-theme-button-color, var(--accent-light));
+      --accent-ink: var(--tg-theme-button-text-color, var(--accent-ink-light));
+      --danger: var(--danger-light);
+      --ok: var(--ok-light);
+      --card-shadow: var(--shadow-light);
+      --glow-color: color-mix(in srgb, var(--accent) 14%, transparent);
+    }
+
+    :root[data-tg-scheme="dark"] {
+      --bg: var(--tg-theme-bg-color, var(--bg-dark));
+      --surface: var(--tg-theme-secondary-bg-color, var(--surface-dark));
+      --surface-elevated: var(--tg-theme-section-bg-color, var(--surface));
+      --text: var(--tg-theme-text-color, var(--text-dark));
+      --muted: var(--tg-theme-hint-color, var(--muted-dark));
+      --accent: var(--tg-theme-button-color, var(--accent-dark));
+      --accent-ink: var(--tg-theme-button-text-color, var(--accent-ink-dark));
+      --danger: var(--danger-dark);
+      --ok: var(--ok-dark);
+      --card-shadow: var(--shadow-dark);
+      --glow-color: color-mix(in srgb, var(--accent) 18%, transparent);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
     html, body {
       margin: 0;
       min-height: 100%;
       background: var(--bg);
       color: var(--text);
       font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      overflow-x: clip;
+      -webkit-font-smoothing: antialiased;
     }
+
+    body {
+      position: relative;
+      transition: background-color 0.25s ease;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: -120px -40px auto -40px;
+      height: 360px;
+      pointer-events: none;
+      z-index: 0;
+      background: radial-gradient(ellipse 75% 65% at 50% 10%, var(--glow-color), transparent 72%);
+      transition: background 0.35s ease;
+    }
+
+    body.is-recording::before {
+      --glow-color: color-mix(in srgb, var(--danger) 22%, transparent);
+    }
+
     .app {
+      position: relative;
+      z-index: 1;
+      width: 100%;
       max-width: 520px;
       margin: 0 auto;
-      padding: 12px 14px calc(24px + env(safe-area-inset-bottom));
+      padding: max(12px, env(safe-area-inset-top))
+               max(14px, env(safe-area-inset-right))
+               calc(36px + env(safe-area-inset-bottom))
+               max(14px, env(safe-area-inset-left));
       display: flex;
       flex-direction: column;
       gap: 12px;
     }
+
     header {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
+      padding: 8px 12px;
+      border-radius: 16px;
+      background: color-mix(in srgb, var(--surface-elevated) 82%, transparent);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      box-shadow: var(--card-shadow);
     }
-    h1 { margin: 0; font-size: 1.08rem; font-weight: 700; }
-    .code-pill {
-      font-family: ui-monospace, Consolas, monospace;
-      font-size: 0.85rem;
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      flex: none;
+      background: color-mix(in srgb, var(--accent) 16%, transparent);
+      border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+      color: var(--accent);
+    }
+
+    .brand-icon svg {
+      width: 17px;
+      height: 17px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.02rem;
       font-weight: 700;
-      padding: 5px 10px;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .code-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex: none;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 6px 10px;
       border-radius: 999px;
-      background: var(--surface);
+      background: var(--surface-2);
       border: 1px solid var(--border);
       color: var(--accent);
       cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.2s ease, background-color 0.2s ease;
     }
+
+    .code-pill:hover {
+      border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+    }
+
+    .code-pill:active {
+      transform: scale(0.97);
+    }
+
+    .code-pill svg {
+      width: 13px;
+      height: 13px;
+      opacity: 0.8;
+    }
+
     .notice {
-      padding: 12px;
-      border-radius: 14px;
-      background: var(--surface);
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: color-mix(in srgb, var(--surface-elevated) 92%, transparent);
       border: 1px solid var(--border);
+      box-shadow: var(--card-shadow);
       font-size: 0.88rem;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 10px;
     }
-    .notice.err { border-color: var(--danger); }
+
+    .notice.err {
+      border-color: color-mix(in srgb, var(--danger) 55%, transparent);
+      background: color-mix(in srgb, var(--danger) 8%, var(--surface-elevated));
+    }
+
     .tablist {
       display: flex;
+      align-items: stretch;
       border-bottom: 1px solid var(--border);
-      gap: 4px;
+      gap: 2px;
       overflow-x: auto;
+      scrollbar-width: none;
     }
-    .tablist button {
+
+    .tablist::-webkit-scrollbar {
+      display: none;
+    }
+
+    .tablist [role="tab"] {
       flex: 1 0 auto;
       position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
       border: 0;
       background: transparent;
       color: var(--muted);
       font: inherit;
+      font-size: 0.88rem;
       font-weight: 600;
-      padding: 11px 8px;
+      padding: 10px 8px 11px;
       cursor: pointer;
       white-space: nowrap;
+      border-radius: 10px 10px 0 0;
+      transition: color 0.18s ease, background-color 0.18s ease;
     }
-    .tablist button[aria-selected="true"] { color: var(--accent); }
-    .tablist button[aria-selected="true"]::after {
+
+    .tablist [role="tab"]:hover {
+      color: var(--text);
+      background: color-mix(in srgb, var(--text) 4%, transparent);
+    }
+
+    .tablist [role="tab"][aria-selected="true"] {
+      color: var(--accent);
+    }
+
+    .tablist [role="tab"][aria-selected="true"]::after {
       content: "";
       position: absolute;
-      inset: auto 8px 0;
-      border-block-end: 3px solid var(--accent);
+      inset: auto 6px 0;
+      border-block-end: 2.5px solid var(--accent);
+      border-radius: 2px;
     }
+
+    .tablist [role="tab"] svg {
+      width: 15px;
+      height: 15px;
+      flex: none;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    textarea:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
     .card {
-      background: var(--surface);
+      background: color-mix(in srgb, var(--surface-elevated) 88%, transparent);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 16px;
+      border-radius: 18px;
+      padding: 18px 16px;
+      box-shadow: var(--card-shadow);
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 14px;
       align-items: center;
       text-align: center;
+      min-width: 0;
     }
-    .card.left { align-items: stretch; text-align: left; }
-    .mic-btn {
-      width: 148px;
-      height: 148px;
+
+    .card.left {
+      align-items: stretch;
+      text-align: left;
+    }
+
+    .voice-hero {
+      position: relative;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 50% 24%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 64%),
+        color-mix(in srgb, var(--surface-elevated) 90%, transparent);
+    }
+
+    .voice-hero.is-rec {
+      background:
+        radial-gradient(circle at 50% 24%, color-mix(in srgb, var(--danger) 15%, transparent), transparent 66%),
+        color-mix(in srgb, var(--surface-elevated) 90%, transparent);
+    }
+
+    .mic-stage {
+      position: relative;
+      width: 168px;
+      height: 168px;
+      display: grid;
+      place-items: center;
+      margin-top: 4px;
+    }
+
+    .mic-ring {
+      position: absolute;
+      inset: 6px;
       border-radius: 50%;
-      border: 4px solid var(--accent);
-      background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+      border: 1.5px solid color-mix(in srgb, var(--accent) 26%, transparent);
+      pointer-events: none;
+      opacity: 0;
+      transform: scale(0.92);
+    }
+
+    .mic-stage.rec .mic-ring {
+      border-color: color-mix(in srgb, var(--danger) 55%, transparent);
+      animation: micPulse 1.9s cubic-bezier(0.22, 0.61, 0.36, 1) infinite;
+    }
+
+    .mic-stage.rec .mic-ring.r2 {
+      animation-delay: 0.75s;
+    }
+
+    @keyframes micPulse {
+      0% {
+        opacity: 0.75;
+        transform: scale(0.88);
+      }
+      100% {
+        opacity: 0;
+        transform: scale(1.26);
+      }
+    }
+
+    .mic-btn {
+      position: relative;
+      z-index: 1;
+      width: 138px;
+      height: 138px;
+      border-radius: 50%;
+      border: 3px solid color-mix(in srgb, var(--accent) 85%, white 10%);
+      background:
+        radial-gradient(circle at 35% 28%, color-mix(in srgb, var(--accent) 24%, var(--surface-elevated)), color-mix(in srgb, var(--accent) 10%, var(--surface)));
       color: var(--text);
       font: inherit;
       font-weight: 700;
@@ -150,75 +389,472 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 6px;
+      gap: 7px;
       cursor: pointer;
       user-select: none;
+      box-shadow: 0 10px 26px -10px color-mix(in srgb, var(--accent) 55%, transparent);
+      transition: transform 0.16s ease, border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
     }
+
+    .mic-btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+    }
+
+    .mic-btn:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
     .mic-btn.rec {
       border-color: var(--danger);
-      background: color-mix(in srgb, var(--danger) 20%, var(--surface));
+      background:
+        radial-gradient(circle at 35% 28%, color-mix(in srgb, var(--danger) 28%, var(--surface-elevated)), color-mix(in srgb, var(--danger) 12%, var(--surface)));
+      box-shadow: 0 12px 30px -8px color-mix(in srgb, var(--danger) 55%, transparent);
     }
-    .mic-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-    .mic-btn svg { width: 38px; height: 38px; }
-    .timer { font-variant-numeric: tabular-nums; font-size: 1.2rem; font-weight: 700; }
-    .status { font-size: 0.9rem; color: var(--muted); min-height: 1.3em; }
+
+    .mic-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .mic-btn svg {
+      width: 36px;
+      height: 36px;
+    }
+
+    .mic-btn .icon-stop {
+      display: none;
+    }
+
+    .mic-btn.rec .icon-mic {
+      display: none;
+    }
+
+    .mic-btn.rec .icon-stop {
+      display: block;
+      color: var(--danger);
+    }
+
+    .meter-wrap {
+      width: 100%;
+      max-width: 260px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mic-meter {
+      width: 100%;
+      height: 34px;
+      display: block;
+      border-radius: 10px;
+    }
+
+    .timer-row {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .timer {
+      font-variant-numeric: tabular-nums;
+      font-size: 1.32rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .timer-cap {
+      font-variant-numeric: tabular-nums;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .status {
+      font-size: 0.9rem;
+      color: var(--muted);
+      min-height: 1.35em;
+      line-height: 1.4;
+    }
+
     .status.ok { color: var(--ok); }
     .status.err { color: var(--danger); }
+
     .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
       border: 1px solid var(--border);
       background: var(--surface-2);
       color: var(--text);
-      border-radius: 10px;
-      padding: 10px 14px;
+      border-radius: 11px;
+      padding: 9px 13px;
       font: inherit;
-      font-size: 0.9rem;
+      font-size: 0.87rem;
       font-weight: 600;
       cursor: pointer;
+      min-height: 38px;
+      transition: transform 0.12s ease, background-color 0.18s ease, border-color 0.18s ease, opacity 0.18s ease;
     }
-    .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-    .btn.danger { border-color: var(--danger); color: var(--danger); background: transparent; }
-    .row { display: flex; gap: 8px; flex-wrap: wrap; width: 100%; }
-    .row.center { justify-content: center; }
-    .mono {
-      font-family: ui-monospace, Consolas, monospace;
+
+    .btn:hover:not(:disabled) {
+      border-color: var(--border-strong);
+      background: color-mix(in srgb, var(--text) 10%, var(--surface));
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn svg {
+      width: 15px;
+      height: 15px;
+      flex: none;
+    }
+
+    .btn.primary {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+    }
+
+    .btn.primary:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--accent) 90%, white 10%);
+      border-color: color-mix(in srgb, var(--accent) 90%, white 10%);
+    }
+
+    .btn.danger {
+      border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+      color: var(--danger);
+      background: color-mix(in srgb, var(--danger) 7%, transparent);
+    }
+
+    .btn.danger:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--danger) 14%, transparent);
+      border-color: var(--danger);
+    }
+
+    .btn.compact {
+      padding: 6px 10px;
+      min-height: 32px;
       font-size: 0.8rem;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px;
-      word-break: break-all;
-      white-space: pre-wrap;
+      border-radius: 9px;
     }
-    input[type="url"], textarea {
+
+    .row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
       width: 100%;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--text);
-      padding: 10px 12px;
-      font: inherit;
+      min-width: 0;
     }
-    textarea { min-height: 105px; resize: vertical; }
-    .msg {
-      background: var(--surface);
+
+    .row.center { justify-content: center; }
+    .row.between { justify-content: space-between; align-items: center; }
+    .row.end { justify-content: flex-end; }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 0.8rem;
+      line-height: 1.45;
+      background: color-mix(in srgb, var(--bg) 82%, var(--surface));
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 10px 12px;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+      white-space: pre-wrap;
+    }
+
+    input[type="url"], textarea {
+      width: 100%;
+      min-width: 0;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: color-mix(in srgb, var(--bg) 85%, var(--surface));
+      color: var(--text);
+      padding: 10px 12px;
+      font: inherit;
+      transition: border-color 0.18s ease;
+    }
+
+    input[type="url"]:focus, textarea:focus {
+      border-color: var(--accent);
+    }
+
+    textarea {
+      min-height: 112px;
+      resize: vertical;
+    }
+
+    .hint-box {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 0.81rem;
+      line-height: 1.42;
+      color: var(--muted);
+      text-align: left;
+    }
+
+    .hint {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin: 0;
+      line-height: 1.42;
+    }
+
+    .label {
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-weight: 600;
+      margin-bottom: 5px;
+      display: block;
+    }
+
+    .onboard-card {
+      background:
+        linear-gradient(155deg, color-mix(in srgb, var(--accent) 11%, transparent), transparent 62%),
+        color-mix(in srgb, var(--surface-elevated) 92%, transparent);
+      border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--border));
+      border-radius: 18px;
+      padding: 15px 16px;
+      box-shadow: var(--card-shadow);
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 12px;
+      margin-bottom: 12px;
     }
-    .msg.ai { border-left: 3px solid var(--accent); }
-    .meta { display: flex; justify-content: space-between; font-size: 0.76rem; color: var(--muted); }
-    .hint { font-size: 0.82rem; color: var(--muted); margin: 0; }
-    .label { font-size: 0.82rem; color: var(--muted); font-weight: 600; }
+
+    .onboard-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .onboard-head svg {
+      width: 17px;
+      height: 17px;
+      color: var(--accent);
+      flex: none;
+    }
+
+    .steps {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .steps li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 0.86rem;
+      line-height: 1.4;
+      color: var(--text);
+    }
+
+    .step-num {
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      flex: none;
+      display: grid;
+      place-items: center;
+      font-size: 0.76rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      background: color-mix(in srgb, var(--accent) 18%, transparent);
+      border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+      color: var(--accent);
+      margin-top: 1px;
+    }
+
+    .feed-section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .feed-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .live-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 5px 10px;
+      min-height: 32px;
+      font: inherit;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.18s ease, color 0.18s ease, background-color 0.18s ease;
+    }
+
+    .live-toggle[aria-pressed="true"] {
+      color: var(--ok);
+      border-color: color-mix(in srgb, var(--ok) 40%, transparent);
+      background: color-mix(in srgb, var(--ok) 10%, var(--surface));
+    }
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+      opacity: 0.55;
+    }
+
+    .live-toggle[aria-pressed="true"] .live-dot {
+      opacity: 1;
+      animation: liveBlink 1.8s ease-in-out infinite;
+    }
+
+    @keyframes liveBlink {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.82); }
+    }
+
+    .spin {
+      animation: spin360 0.7s linear infinite;
+    }
+
+    @keyframes spin360 {
+      to { transform: rotate(360deg); }
+    }
+
+    .msg-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .msg {
+      background: color-mix(in srgb, var(--surface-elevated) 90%, transparent);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 11px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+    }
+
+    .msg.ai {
+      border-inline-start: 3px solid var(--accent);
+      background: color-mix(in srgb, var(--accent) 5%, var(--surface-elevated));
+    }
+
+    .meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.76rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .msg-body {
+      font-size: 0.92rem;
+      line-height: 1.45;
+      white-space: pre-wrap;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(18px + env(safe-area-inset-bottom));
+      transform: translate(-50%, 10px);
+      z-index: 50;
+      max-width: min(92vw, 420px);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--surface-elevated) 92%, black 8%);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      font-size: 0.85rem;
+      font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.32);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    .toast.ok svg { color: var(--ok); }
+    .toast.err svg { color: var(--danger); }
+
+    .toast svg {
+      width: 16px;
+      height: 16px;
+      flex: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+      }
+    }
   </style>
 </head>
 <body>
   <main class="app">
     <header>
-      <h1>Голос → ИИ</h1>
-      <button type="button" class="code-pill" id="channelBadge" title="Нажмите, чтобы скопировать ID">VB-....</button>
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="3" width="6" height="11" rx="3"></rect>
+            <path d="M5 11a7 7 0 0 0 14 0"></path>
+            <line x1="12" y1="18" x2="12" y2="21"></line>
+          </svg>
+        </span>
+        <h1>Голос → ИИ</h1>
+      </div>
+      <button type="button" class="code-pill" id="channelBadge" title="Скопировать ID канала" aria-label="Скопировать ID канала">
+        <span id="channelBadgeText">VB-....</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+        </svg>
+      </button>
     </header>
 
     <div class="notice err" id="setupBox" hidden>
@@ -230,85 +866,227 @@
     </div>
 
     <div class="tablist" role="tablist" aria-label="Разделы">
-      <button type="button" role="tab" id="tab-voice" aria-selected="true">Голос</button>
-      <button type="button" role="tab" id="tab-text" aria-selected="false">Текст</button>
-      <button type="button" role="tab" id="tab-pair" aria-selected="false">Подключить ИИ</button>
+      <button type="button" role="tab" id="tab-voice" aria-selected="true" tabindex="0">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="9" y="3" width="6" height="11" rx="3"></rect>
+          <path d="M5 11a7 7 0 0 0 14 0"></path>
+          <line x1="12" y1="18" x2="12" y2="21"></line>
+        </svg>
+        <span>Голос</span>
+      </button>
+      <button type="button" role="tab" id="tab-text" aria-selected="false" tabindex="-1">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+        </svg>
+        <span>Текст</span>
+      </button>
+      <button type="button" role="tab" id="tab-pair" aria-selected="false" tabindex="-1">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+        </svg>
+        <span>Подключить ИИ</span>
+      </button>
     </div>
 
     <section role="tabpanel" id="panel-voice" aria-labelledby="tab-voice">
-      <div class="card">
-        <button type="button" class="mic-btn" id="recBtn" disabled>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="9" y="3" width="6" height="12" rx="3"></rect>
-            <path d="M5 11a7 7 0 0 0 14 0"></path>
-            <line x1="12" y1="18" x2="12" y2="21"></line>
-            <line x1="9" y1="21" x2="15" y2="21"></line>
-          </svg>
-          <span id="recLabel">Говорить</span>
-        </button>
-        <div class="timer" id="recTimer">00:00</div>
-        <div class="status" id="recStatus">Подключение к твоему каналу Telegram...</div>
-        <div class="row center">
-          <button type="button" class="btn" id="speechBtn" hidden>Диктовка браузером</button>
+      <div class="card voice-hero" id="voiceHero">
+        <div class="mic-stage" id="micStage">
+          <span class="mic-ring" aria-hidden="true"></span>
+          <span class="mic-ring r2" aria-hidden="true"></span>
+          <button type="button" class="mic-btn" id="recBtn" disabled>
+            <svg class="icon-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="9" y="3" width="6" height="12" rx="3"></rect>
+              <path d="M5 11a7 7 0 0 0 14 0"></path>
+              <line x1="12" y1="18" x2="12" y2="21"></line>
+              <line x1="9" y1="21" x2="15" y2="21"></line>
+            </svg>
+            <svg class="icon-stop" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <rect x="6" y="6" width="12" height="12" rx="2.5"></rect>
+            </svg>
+            <span id="recLabel">Говорить</span>
+          </button>
         </div>
-        <p class="hint">Совет: если телефон не даёт микрофон внутри WebView, просто отправь обычное голосовое сообщение прямо в чат этого бота. Оно мгновенно попадёт в твой же канал.</p>
+
+        <div class="meter-wrap">
+          <canvas id="micMeter" class="mic-meter" aria-hidden="true"></canvas>
+          <div class="timer-row">
+            <div class="timer" id="recTimer">00:00</div>
+            <span class="timer-cap">/ 02:00</span>
+          </div>
+        </div>
+
+        <div class="status" id="recStatus">Подключение к твоему каналу Telegram...</div>
+
+        <div class="row center">
+          <button type="button" class="btn" id="speechBtn" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 7V4h16v3"></path>
+              <path d="M9 20h6"></path>
+              <path d="M12 4v16"></path>
+            </svg>
+            <span id="speechLabel">Диктовка браузером</span>
+          </button>
+        </div>
+
+        <div class="hint-box">Совет: если телефон не даёт микрофон внутри WebView, отправьте обычное голосовое сообщение прямо в чат этого бота. Оно сразу попадёт в ваш же канал.</div>
       </div>
     </section>
 
     <section role="tabpanel" id="panel-text" aria-labelledby="tab-text" hidden>
       <div class="card left">
-        <label class="label" for="textInput">Напиши или продиктуй микрофоном клавиатуры</label>
-        <textarea id="textInput" placeholder="Сообщение для твоей нейронки..."></textarea>
-        <div class="row" style="justify-content: flex-end;">
-          <button type="button" class="btn" id="clearTextBtn">Очистить</button>
-          <button type="button" class="btn primary" id="sendTextBtn">Отправить в канал</button>
+        <div>
+          <label class="label" for="textInput">Напишите или продиктуйте микрофоном клавиатуры</label>
+          <textarea id="textInput" placeholder="Сообщение для вашей нейронки..."></textarea>
+        </div>
+        <div class="row end">
+          <button type="button" class="btn" id="clearTextBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+            <span>Очистить</span>
+          </button>
+          <button type="button" class="btn primary" id="sendTextBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="22" y1="2" x2="11" y2="13"></line>
+              <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+            </svg>
+            <span>Отправить в канал</span>
+          </button>
         </div>
         <div class="status" id="textStatus"></div>
       </div>
     </section>
 
     <section role="tabpanel" id="panel-pair" aria-labelledby="tab-pair" hidden>
+      <div class="onboard-card">
+        <div class="onboard-head">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 16 16 12 12 8"></polyline>
+            <line x1="8" y1="12" x2="16" y2="12"></line>
+          </svg>
+          <span>Как подключить за 3 шага</span>
+        </div>
+        <ol class="steps">
+          <li>
+            <span class="step-num">1</span>
+            <span>Скопируй задание кнопкой «Скопировать для ИИ» ниже.</span>
+          </li>
+          <li>
+            <span class="step-num">2</span>
+            <span>Вставь в любую свою ИИ (Antigravity, Claude, Cursor, Codex).</span>
+          </li>
+          <li>
+            <span class="step-num">3</span>
+            <span>Говори в Mini App или прямо в чат бота: ответы придут сюда и в Telegram.</span>
+          </li>
+        </ol>
+      </div>
+
       <div class="card left">
         <div>
-          <div class="label">Твой личный ID канала (только для тебя)</div>
+          <span class="label">Твой личный ID канала (только для тебя)</span>
           <div class="mono" id="pairChannelId">...</div>
         </div>
         <div>
-          <div class="label">Секретный ключ доступа</div>
+          <span class="label">Секретный ключ доступа</span>
           <div class="mono" id="pairSecret">••••••••••••</div>
           <div class="row" style="margin-top:8px;">
-            <button type="button" class="btn" id="toggleKeyBtn">Показать</button>
-            <button type="button" class="btn" id="copyKeyBtn">Копировать ключ</button>
-            <button type="button" class="btn danger" id="rotateKeyBtn">Сменить ключ</button>
+            <button type="button" class="btn" id="toggleKeyBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+              <span id="toggleKeyLabel">Показать</span>
+            </button>
+            <button type="button" class="btn" id="copyKeyBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+              <span>Копировать ключ</span>
+            </button>
+            <button type="button" class="btn danger" id="rotateKeyBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="23 4 23 10 17 10"></polyline>
+                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+              </svg>
+              <span>Сменить ключ</span>
+            </button>
           </div>
         </div>
         <div>
-          <div class="label">Готовое задание для любой нейронки</div>
+          <span class="label">Готовое задание для любой нейронки</span>
           <div class="mono" id="pairPrompt">...</div>
           <div class="row" style="margin-top:8px;">
-            <button type="button" class="btn primary" id="copyPromptBtn">Скопировать для ИИ</button>
-            <button type="button" class="btn danger" id="clearChannelBtn">Очистить канал</button>
+            <button type="button" class="btn primary" id="copyPromptBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+                <rect x="8" y="2" width="8" height="4" rx="1"></rect>
+              </svg>
+              <span>Скопировать для ИИ</span>
+            </button>
+            <button type="button" class="btn danger" id="clearChannelBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                <path d="M10 11v6"></path>
+                <path d="M14 11v6"></path>
+              </svg>
+              <span>Очистить канал</span>
+            </button>
           </div>
         </div>
         <p class="hint">У каждого пользователя Telegram свой изолированный канал и свой ключ. Чужие люди и чужие ИИ не видят твои сообщения.</p>
       </div>
     </section>
 
-    <section style="display:flex;flex-direction:column;gap:8px;">
-      <div class="row" style="justify-content:space-between;align-items:center;">
-        <span class="label">Сообщения в канале</span>
-        <button type="button" class="btn" id="refreshBtn" style="padding:5px 10px;font-size:0.8rem;">Обновить</button>
+    <section class="feed-section" aria-label="Сообщения в канале">
+      <div class="row between">
+        <span class="label" style="margin:0;">Сообщения в канале</span>
+        <div class="feed-controls">
+          <button type="button" class="live-toggle" id="autoRefreshBtn" aria-pressed="true" title="Автоматически обновлять каждые 5 секунд">
+            <span class="live-dot" aria-hidden="true"></span>
+            <span>Авто 5с</span>
+          </button>
+          <button type="button" class="btn compact" id="refreshBtn">
+            <svg id="refreshIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="23 4 23 10 17 10"></polyline>
+              <polyline points="1 20 1 14 7 14"></polyline>
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+            </svg>
+            <span>Обновить</span>
+          </button>
+        </div>
       </div>
-      <div id="msgList" style="display:flex;flex-direction:column;gap:8px;"></div>
+      <div id="msgList" class="msg-list"></div>
     </section>
   </main>
+
+  <div id="toast" class="toast ok" role="status" aria-live="polite" hidden>
+    <svg id="toastIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <polyline points="20 6 9 17 4 12"></polyline>
+    </svg>
+    <span id="toastText"></span>
+  </div>
 
   <script>
   (() => {
     const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    function syncTgScheme() {
+      if (tg && (tg.colorScheme === "light" || tg.colorScheme === "dark")) {
+        document.documentElement.dataset.tgScheme = tg.colorScheme;
+      }
+    }
     if (tg) {
       tg.ready();
       tg.expand();
+      syncTgScheme();
+      try {
+        if (typeof tg.onEvent === "function") tg.onEvent("themeChanged", syncTgScheme);
+      } catch {}
     }
     const initData = tg ? (tg.initData || "") : "";
 
@@ -323,12 +1101,16 @@
 
     let channel = null;
     let showSecret = false;
+    let lastMsgSignature = "";
+    let isFetchingMe = false;
+    let autoRefreshEnabled = localStorage.getItem("tgvr_auto_refresh") !== "0";
 
     const setupBox = document.getElementById("setupBox");
     const setupText = document.getElementById("setupText");
     const apiUrlInput = document.getElementById("apiUrlInput");
     apiUrlInput.value = apiBase;
 
+    // Accessible Tabs with roving tabindex and ArrowLeft/ArrowRight/Home/End
     const tabs = [
       document.getElementById("tab-voice"),
       document.getElementById("tab-text"),
@@ -339,17 +1121,80 @@
       document.getElementById("panel-text"),
       document.getElementById("panel-pair"),
     ];
+
+    function selectTab(index, moveFocus = false) {
+      tabs.forEach((tab, j) => {
+        const active = j === index;
+        tab.setAttribute("aria-selected", String(active));
+        tab.setAttribute("tabindex", active ? "0" : "-1");
+        panels[j].hidden = !active;
+      });
+      if (moveFocus) tabs[index].focus();
+      if (index === 0) drawIdleMeter();
+    }
+
     tabs.forEach((t, i) => {
-      t.addEventListener("click", () => {
-        tabs.forEach((b, j) => {
-          b.setAttribute("aria-selected", String(i === j));
-          panels[j].hidden = i !== j;
-        });
+      t.addEventListener("click", () => selectTab(i, false));
+      t.addEventListener("keydown", (ev) => {
+        let next = -1;
+        if (ev.key === "ArrowRight") next = (i + 1) % tabs.length;
+        else if (ev.key === "ArrowLeft") next = (i - 1 + tabs.length) % tabs.length;
+        else if (ev.key === "Home") next = 0;
+        else if (ev.key === "End") next = tabs.length - 1;
+        if (next !== -1) {
+          ev.preventDefault();
+          selectTab(next, true);
+        }
       });
     });
 
     function haptic(kind = "light") {
       try { if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred(kind); } catch {}
+    }
+
+    // Toast Notification
+    const toastEl = document.getElementById("toast");
+    const toastTextEl = document.getElementById("toastText");
+    let toastHideTimer = null;
+    let toastDoneTimer = null;
+
+    function showToast(msg, kind = "ok") {
+      if (toastHideTimer) clearTimeout(toastHideTimer);
+      if (toastDoneTimer) clearTimeout(toastDoneTimer);
+      toastEl.className = "toast " + kind;
+      toastTextEl.textContent = msg;
+      toastEl.hidden = false;
+      requestAnimationFrame(() => {
+        toastEl.classList.add("show");
+      });
+      toastHideTimer = setTimeout(() => {
+        toastEl.classList.remove("show");
+        toastDoneTimer = setTimeout(() => {
+          toastEl.hidden = true;
+        }, 220);
+      }, 2200);
+    }
+
+    async function copyText(text, okMessage) {
+      if (!text) return;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          throw new Error("no clipboard api");
+        }
+      } catch {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        ta.remove();
+      }
+      showToast(okMessage, "ok");
     }
 
     function showError(msg, showApiInput = false) {
@@ -369,15 +1214,41 @@
 
     function renderChannel() {
       if (!channel) return;
-      document.getElementById("channelBadge").textContent = channel.channel_id;
+      document.getElementById("channelBadgeText").textContent = channel.channel_id;
       document.getElementById("pairChannelId").textContent = channel.channel_id;
       document.getElementById("pairSecret").textContent = showSecret ? channel.secret_key : "•".repeat(24);
-      document.getElementById("toggleKeyBtn").textContent = showSecret ? "Скрыть" : "Показать";
+      document.getElementById("toggleKeyLabel").textContent = showSecret ? "Скрыть" : "Показать";
       document.getElementById("pairPrompt").textContent = channel.ai_prompt;
+    }
+
+    function hasActiveAudioPlayback() {
+      const audios = document.querySelectorAll("#msgList audio");
+      for (const a of audios) {
+        if (!a.paused && !a.ended) return true;
+      }
+      return false;
+    }
+
+    function createPlaySvg() {
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("viewBox", "0 0 24 24");
+      svg.setAttribute("fill", "currentColor");
+      svg.setAttribute("aria-hidden", "true");
+      const poly = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
+      poly.setAttribute("points", "6 4 20 12 6 20 6 4");
+      svg.appendChild(poly);
+      return svg;
     }
 
     function renderMessages(items) {
       const box = document.getElementById("msgList");
+      const sig = (items || [])
+        .map((m) => `${m.id}:${m.seq}:${m.role}:${m.has_audio ? 1 : 0}:${(m.text || "").length}`)
+        .join("|");
+      if (sig === lastMsgSignature && box.childElementCount > 0) return;
+      if (hasActiveAudioPlayback() && box.childElementCount > 0) return;
+      lastMsgSignature = sig;
+
       box.textContent = "";
       if (!items || !items.length) {
         const p = document.createElement("p");
@@ -389,6 +1260,7 @@
       for (const m of items) {
         const div = document.createElement("div");
         div.className = "msg" + (m.role === "assistant" ? " ai" : "");
+
         const meta = document.createElement("div");
         meta.className = "meta";
         const left = document.createElement("span");
@@ -398,20 +1270,24 @@
         right.textContent = new Date(m.created_at * 1000).toLocaleTimeString("ru-RU");
         meta.append(left, right);
         div.appendChild(meta);
+
         const body = document.createElement("div");
+        body.className = "msg-body";
         body.textContent = m.text || (m.has_audio ? (m.role === "assistant" ? "Голосовой ответ от ИИ:" : "[Аудиофайл]") : "");
         div.appendChild(body);
+
         if (m.has_audio) {
           const playBtn = document.createElement("button");
           playBtn.type = "button";
-          playBtn.className = "btn";
+          playBtn.className = "btn compact";
           playBtn.style.alignSelf = "flex-start";
-          playBtn.style.padding = "6px 10px";
-          playBtn.style.fontSize = "0.82rem";
-          playBtn.textContent = "Прослушать";
+          const labelSpan = document.createElement("span");
+          labelSpan.textContent = "Прослушать";
+          playBtn.append(createPlaySvg(), labelSpan);
+
           playBtn.addEventListener("click", async () => {
             playBtn.disabled = true;
-            playBtn.textContent = "Загрузка...";
+            labelSpan.textContent = "Загрузка...";
             try {
               const res = await fetch(`${apiBase}/api/v1/me/audio/${m.id}`, {
                 headers: { "X-Telegram-Init-Data": initData },
@@ -423,11 +1299,11 @@
               audio.autoplay = true;
               audio.src = blobUrl;
               audio.style.width = "100%";
-              audio.style.height = "34px";
+              audio.style.height = "36px";
               playBtn.replaceWith(audio);
             } catch (err) {
               playBtn.disabled = false;
-              playBtn.textContent = "Ошибка: " + err.message;
+              labelSpan.textContent = "Ошибка: " + err.message;
             }
           });
           div.appendChild(playBtn);
@@ -436,62 +1312,124 @@
       }
     }
 
-    async function loadMe() {
+    async function loadMe(options = {}) {
+      const { background = false } = options;
       const recStatus = document.getElementById("recStatus");
+      if (isFetchingMe) return;
       if (!initData) {
-        showError("Открой это приложение через кнопку в Telegram-боте, чтобы получить личный защищённый канал.", !apiBase);
-        recStatus.textContent = "Ожидается запуск внутри Telegram.";
+        if (!background) {
+          showError("Открой это приложение через кнопку в Telegram-боте, чтобы получить личный защищённый канал.", !apiBase);
+          recStatus.textContent = "Ожидается запуск внутри Telegram.";
+        }
         return;
       }
       if (!apiBase) {
-        showError("Укажите HTTPS-адрес вашего relay-сервера (из деплоя Render или своего сервера):", true);
-        recStatus.textContent = "Не задан адрес relay-сервера.";
+        if (!background) {
+          showError("Укажите HTTPS-адрес вашего relay-сервера (из деплоя Render или своего сервера):", true);
+          recStatus.textContent = "Не задан адрес relay-сервера.";
+        }
         return;
       }
+
+      isFetchingMe = true;
+      const refreshIcon = document.getElementById("refreshIcon");
+      if (!background) refreshIcon.classList.add("spin");
       try {
         const data = await apiFetch("/api/v1/me");
+        const hadChannel = Boolean(channel);
         channel = data.channel;
         setupBox.hidden = true;
         document.getElementById("recBtn").disabled = false;
-        recStatus.className = "status ok";
-        recStatus.textContent = `Канал ${channel.channel_id} готов. Нажми «Говорить».`;
+        if (!background || !hadChannel) {
+          recStatus.className = "status ok";
+          recStatus.textContent = `Канал ${channel.channel_id} готов. Нажми «Говорить».`;
+        }
         renderChannel();
         renderMessages(data.messages);
       } catch (err) {
-        showError("Ошибка подключения к relay-серверу: " + err.message, true);
-        recStatus.className = "status err";
-        recStatus.textContent = "Нет подключения: " + err.message;
+        if (!background) {
+          showError("Ошибка подключения к relay-серверу: " + err.message, true);
+          recStatus.className = "status err";
+          recStatus.textContent = "Нет подключения: " + err.message;
+        }
+      } finally {
+        isFetchingMe = false;
+        refreshIcon.classList.remove("spin");
       }
     }
+
+    // Auto-refresh toggle (every 5s when visible & idle)
+    const autoRefreshBtn = document.getElementById("autoRefreshBtn");
+    function updateAutoRefreshUI() {
+      autoRefreshBtn.setAttribute("aria-pressed", String(autoRefreshEnabled));
+      autoRefreshBtn.title = autoRefreshEnabled
+        ? "Автообновление каждые 5 секунд включено"
+        : "Автообновление выключено";
+    }
+    updateAutoRefreshUI();
+
+    autoRefreshBtn.addEventListener("click", () => {
+      autoRefreshEnabled = !autoRefreshEnabled;
+      localStorage.setItem("tgvr_auto_refresh", autoRefreshEnabled ? "1" : "0");
+      updateAutoRefreshUI();
+      haptic("light");
+      showToast(autoRefreshEnabled ? "Автообновление включено (5 с)" : "Автообновление выключено");
+      if (autoRefreshEnabled) loadMe({ background: true });
+    });
+
+    setInterval(() => {
+      if (!autoRefreshEnabled) return;
+      if (document.visibilityState !== "visible") return;
+      if (recorder && recorder.state === "recording") return;
+      if (!initData || !apiBase) return;
+      loadMe({ background: true });
+    }, 5000);
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && autoRefreshEnabled && initData && apiBase) {
+        if (!(recorder && recorder.state === "recording")) {
+          loadMe({ background: true });
+        }
+      }
+    });
 
     document.getElementById("saveApiBtn").addEventListener("click", () => {
       const v = apiUrlInput.value.trim().replace(/\/+$/, "");
       if (!v) return;
       apiBase = v;
       localStorage.setItem("tgvr_api_base", apiBase);
+      showToast("Адрес сервера сохранён");
       loadMe();
     });
-    document.getElementById("refreshBtn").addEventListener("click", loadMe);
+
+    document.getElementById("refreshBtn").addEventListener("click", () => {
+      haptic("light");
+      loadMe();
+    });
+
     document.getElementById("channelBadge").addEventListener("click", async () => {
-      if (channel) await navigator.clipboard.writeText(channel.channel_id);
+      if (!channel) return;
+      await copyText(channel.channel_id, `ID канала ${channel.channel_id} скопирован`);
       haptic("light");
     });
+
     document.getElementById("toggleKeyBtn").addEventListener("click", () => {
       showSecret = !showSecret;
       renderChannel();
     });
+
     document.getElementById("copyKeyBtn").addEventListener("click", async () => {
-      if (channel) await navigator.clipboard.writeText(channel.secret_key);
+      if (!channel) return;
+      await copyText(channel.secret_key, "Секретный ключ скопирован");
       haptic("medium");
     });
+
     document.getElementById("copyPromptBtn").addEventListener("click", async () => {
       if (!channel) return;
-      await navigator.clipboard.writeText(channel.ai_prompt);
-      const btn = document.getElementById("copyPromptBtn");
-      btn.textContent = "Скопировано!";
+      await copyText(channel.ai_prompt, "Задание для ИИ скопировано");
       haptic("medium");
-      setTimeout(() => { btn.textContent = "Скопировать для ИИ"; }, 1800);
     });
+
     document.getElementById("rotateKeyBtn").addEventListener("click", async () => {
       try {
         const data = await apiFetch("/api/v1/me/rotate-key", { method: "POST" });
@@ -499,14 +1437,149 @@
         showSecret = true;
         renderChannel();
         haptic("heavy");
-      } catch (err) { showError(err.message, false); }
+        showToast("Ключ обновлён");
+      } catch (err) {
+        showError(err.message, false);
+        showToast("Ошибка смены ключа", "err");
+      }
     });
+
     document.getElementById("clearChannelBtn").addEventListener("click", async () => {
       try {
         await apiFetch("/api/v1/me/clear", { method: "POST" });
-        loadMe();
+        lastMsgSignature = "";
+        await loadMe();
         haptic("medium");
-      } catch (err) { showError(err.message, false); }
+        showToast("Канал очищен");
+      } catch (err) {
+        showError(err.message, false);
+        showToast("Ошибка очистки", "err");
+      }
+    });
+
+    // Live Audio Meter (Web Audio AnalyserNode + Canvas)
+    const micMeter = document.getElementById("micMeter");
+    let audioCtx = null;
+    let analyser = null;
+    let meterSource = null;
+    let meterData = null;
+    let meterRaf = null;
+
+    function resolveCssColor(propName, fallback) {
+      const val = getComputedStyle(document.documentElement).getPropertyValue(propName).trim();
+      return val || fallback;
+    }
+
+    function drawMeterBars(levels, active) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const cssW = micMeter.clientWidth || 240;
+      const cssH = micMeter.clientHeight || 34;
+      if (micMeter.width !== Math.round(cssW * dpr) || micMeter.height !== Math.round(cssH * dpr)) {
+        micMeter.width = Math.round(cssW * dpr);
+        micMeter.height = Math.round(cssH * dpr);
+      }
+      const ctx = micMeter.getContext("2d");
+      if (!ctx) return;
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, cssW, cssH);
+
+      const count = levels.length;
+      const gap = 4;
+      const barW = Math.max(3, (cssW - gap * (count - 1)) / count);
+      const totalW = count * barW + (count - 1) * gap;
+      const startX = (cssW - totalW) / 2;
+      const color = active
+        ? resolveCssColor("--danger", "#f87171")
+        : resolveCssColor("--muted", "#8fa3b8");
+
+      ctx.fillStyle = color;
+      ctx.globalAlpha = active ? 0.92 : 0.3;
+
+      for (let i = 0; i < count; i++) {
+        const amp = Math.max(0.08, Math.min(1, levels[i]));
+        const h = Math.max(4, amp * (cssH - 4));
+        const x = startX + i * (barW + gap);
+        const y = (cssH - h) / 2;
+        const r = Math.min(barW / 2, h / 2);
+        ctx.beginPath();
+        if (ctx.roundRect) {
+          ctx.roundRect(x, y, barW, h, r);
+        } else {
+          ctx.rect(x, y, barW, h);
+        }
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function drawIdleMeter() {
+      const bars = 24;
+      const idle = [];
+      for (let i = 0; i < bars; i++) {
+        const center = 1 - Math.abs((i - (bars - 1) / 2) / ((bars - 1) / 2));
+        idle.push(0.12 + center * 0.14);
+      }
+      drawMeterBars(idle, false);
+    }
+
+    function startMeter(mediaStream) {
+      stopMeter();
+      const AudioCtor = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtor) return;
+      try {
+        audioCtx = new AudioCtor();
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 64;
+        analyser.smoothingTimeConstant = 0.72;
+        meterSource = audioCtx.createMediaStreamSource(mediaStream);
+        meterSource.connect(analyser);
+        meterData = new Uint8Array(analyser.frequencyBinCount);
+
+        const bars = 24;
+        const half = bars / 2;
+
+        const tick = () => {
+          if (!analyser) return;
+          analyser.getByteFrequencyData(meterData);
+          const levels = new Array(bars);
+          for (let i = 0; i < half; i++) {
+            const bin = Math.min(meterData.length - 1, Math.floor((i / half) * (meterData.length * 0.75)));
+            const v = meterData[bin] / 255;
+            const shaped = Math.pow(v, 0.85);
+            levels[half - 1 - i] = shaped;
+            levels[half + i] = shaped;
+          }
+          drawMeterBars(levels, true);
+          meterRaf = requestAnimationFrame(tick);
+        };
+        meterRaf = requestAnimationFrame(tick);
+      } catch {
+        stopMeter();
+      }
+    }
+
+    function stopMeter() {
+      if (meterRaf) {
+        cancelAnimationFrame(meterRaf);
+        meterRaf = null;
+      }
+      try { if (meterSource) meterSource.disconnect(); } catch {}
+      try { if (analyser) analyser.disconnect(); } catch {}
+      try { if (audioCtx && audioCtx.state !== "closed") audioCtx.close(); } catch {}
+      meterSource = null;
+      analyser = null;
+      audioCtx = null;
+      meterData = null;
+      drawIdleMeter();
+    }
+
+    drawIdleMeter();
+    window.addEventListener("resize", () => {
+      if (!analyser) drawIdleMeter();
     });
 
     // Voice recording
@@ -514,6 +1587,8 @@
     const recLabel = document.getElementById("recLabel");
     const recTimer = document.getElementById("recTimer");
     const recStatus = document.getElementById("recStatus");
+    const micStage = document.getElementById("micStage");
+    const voiceHero = document.getElementById("voiceHero");
     let recorder = null;
     let stream = null;
     let chunks = [];
@@ -527,13 +1602,19 @@
       }
       return "";
     }
+
     function stopRec() {
       if (timerId) { clearInterval(timerId); timerId = null; }
       recBtn.classList.remove("rec");
+      micStage.classList.remove("rec");
+      voiceHero.classList.remove("is-rec");
+      document.body.classList.remove("is-recording");
       recLabel.textContent = "Говорить";
+      stopMeter();
       if (recorder && recorder.state !== "inactive") recorder.stop();
       if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
     }
+
     async function startRec() {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         recStatus.className = "status err";
@@ -566,7 +1647,7 @@
             ? `Отправлено #${data.item.seq}: «${data.item.text.slice(0, 100)}»`
             : `Аудио #${data.item.seq} в канале! Твоя ИИ может его забрать.`;
           haptic("medium");
-          loadMe();
+          loadMe({ background: true });
         } catch (err) {
           recStatus.className = "status err";
           recStatus.textContent = "Ошибка отправки: " + err.message;
@@ -574,7 +1655,9 @@
           recBtn.disabled = false;
         }
       };
+
       recorder.start(250);
+      startMeter(stream);
       startTs = Date.now();
       recTimer.textContent = "00:00";
       timerId = setInterval(() => {
@@ -583,11 +1666,15 @@
         if (s >= 120) stopRec();
       }, 500);
       recBtn.classList.add("rec");
+      micStage.classList.add("rec");
+      voiceHero.classList.add("is-rec");
+      document.body.classList.add("is-recording");
       recLabel.textContent = "Стоп";
       recStatus.className = "status";
       recStatus.textContent = "Записываю...";
       haptic("light");
     }
+
     recBtn.addEventListener("click", () => {
       if (recorder && recorder.state === "recording") stopRec();
       else startRec();
@@ -596,6 +1683,7 @@
     // Optional Web Speech API
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     const speechBtn = document.getElementById("speechBtn");
+    const speechLabel = document.getElementById("speechLabel");
     if (SpeechRec) {
       speechBtn.hidden = false;
       let rec = null;
@@ -603,7 +1691,7 @@
         if (rec) { rec.stop(); return; }
         rec = new SpeechRec();
         rec.lang = "ru-RU";
-        speechBtn.textContent = "Слушаю...";
+        speechLabel.textContent = "Слушаю...";
         rec.onresult = async (ev) => {
           const text = ev.results[0][0].transcript.trim();
           if (!text) return;
@@ -615,13 +1703,13 @@
             });
             recStatus.className = "status ok";
             recStatus.textContent = `Отправлено #${data.item.seq}: «${text.slice(0, 100)}»`;
-            loadMe();
+            loadMe({ background: true });
           } catch (err) {
             recStatus.className = "status err";
             recStatus.textContent = err.message;
           }
         };
-        rec.onend = () => { rec = null; speechBtn.textContent = "Диктовка браузером"; };
+        rec.onend = () => { rec = null; speechLabel.textContent = "Диктовка браузером"; };
         rec.start();
       });
     }
@@ -642,12 +1730,13 @@
         st.className = "status ok";
         st.textContent = `Отправлено #${data.item.seq}.`;
         haptic("light");
-        loadMe();
+        loadMe({ background: true });
       } catch (err) {
         st.className = "status err";
         st.textContent = err.message;
       }
     });
+
     document.getElementById("clearTextBtn").addEventListener("click", () => {
       document.getElementById("textInput").value = "";
       document.getElementById("textStatus").textContent = "";
