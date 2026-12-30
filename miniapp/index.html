@@ -1,0 +1,629 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>Голос → ИИ (Telegram Relay)</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg-light: #f4f6f9;
+      --bg-dark: #0e141b;
+      --surface-light: #ffffff;
+      --surface-dark: #17212b;
+      --surface-2-light: #e8eef4;
+      --surface-2-dark: #212e3b;
+      --border-light: #d0dae5;
+      --border-dark: #2d3e50;
+      --text-light: #0f172a;
+      --text-dark: #f1f5f9;
+      --muted-light: #526071;
+      --muted-dark: #94a3b8;
+      --accent-light: #0284c7;
+      --accent-dark: #38bdf8;
+      --accent-ink-light: #ffffff;
+      --accent-ink-dark: #06283d;
+      --danger-light: #dc2626;
+      --danger-dark: #f87171;
+      --ok-light: #15803d;
+      --ok-dark: #4ade80;
+
+      --bg: var(--tg-theme-bg-color, var(--bg-dark));
+      --surface: var(--tg-theme-secondary-bg-color, var(--surface-dark));
+      --surface-2: var(--surface-2-dark);
+      --border: var(--border-dark);
+      --text: var(--tg-theme-text-color, var(--text-dark));
+      --muted: var(--tg-theme-hint-color, var(--muted-dark));
+      --accent: var(--tg-theme-button-color, var(--accent-dark));
+      --accent-ink: var(--tg-theme-button-text-color, var(--accent-ink-dark));
+      --danger: var(--danger-dark);
+      --ok: var(--ok-dark);
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: var(--tg-theme-bg-color, var(--bg-light));
+        --surface: var(--tg-theme-secondary-bg-color, var(--surface-light));
+        --surface-2: var(--surface-2-light);
+        --border: var(--border-light);
+        --text: var(--tg-theme-text-color, var(--text-light));
+        --muted: var(--tg-theme-hint-color, var(--muted-light));
+        --accent: var(--tg-theme-button-color, var(--accent-light));
+        --accent-ink: var(--tg-theme-button-text-color, var(--accent-ink-light));
+        --danger: var(--danger-light);
+        --ok: var(--ok-light);
+      }
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    .app {
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 12px 14px calc(24px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    h1 { margin: 0; font-size: 1.08rem; font-weight: 700; }
+    .code-pill {
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 0.85rem;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--accent);
+      cursor: pointer;
+    }
+    .notice {
+      padding: 12px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 0.88rem;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .notice.err { border-color: var(--danger); }
+    .tablist {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      gap: 4px;
+      overflow-x: auto;
+    }
+    .tablist button {
+      flex: 1 0 auto;
+      position: relative;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-weight: 600;
+      padding: 11px 8px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .tablist button[aria-selected="true"] { color: var(--accent); }
+    .tablist button[aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      inset: auto 8px 0;
+      border-block-end: 3px solid var(--accent);
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      align-items: center;
+      text-align: center;
+    }
+    .card.left { align-items: stretch; text-align: left; }
+    .mic-btn {
+      width: 148px;
+      height: 148px;
+      border-radius: 50%;
+      border: 4px solid var(--accent);
+      background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+      color: var(--text);
+      font: inherit;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .mic-btn.rec {
+      border-color: var(--danger);
+      background: color-mix(in srgb, var(--danger) 20%, var(--surface));
+    }
+    .mic-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .mic-btn svg { width: 38px; height: 38px; }
+    .timer { font-variant-numeric: tabular-nums; font-size: 1.2rem; font-weight: 700; }
+    .status { font-size: 0.9rem; color: var(--muted); min-height: 1.3em; }
+    .status.ok { color: var(--ok); }
+    .status.err { color: var(--danger); }
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+    .btn.danger { border-color: var(--danger); color: var(--danger); background: transparent; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; width: 100%; }
+    .row.center { justify-content: center; }
+    .mono {
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 0.8rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      word-break: break-all;
+      white-space: pre-wrap;
+    }
+    input[type="url"], textarea {
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      padding: 10px 12px;
+      font: inherit;
+    }
+    textarea { min-height: 105px; resize: vertical; }
+    .msg {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .msg.ai { border-left: 3px solid var(--accent); }
+    .meta { display: flex; justify-content: space-between; font-size: 0.76rem; color: var(--muted); }
+    .hint { font-size: 0.82rem; color: var(--muted); margin: 0; }
+    .label { font-size: 0.82rem; color: var(--muted); font-weight: 600; }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <h1>Голос → ИИ</h1>
+      <button type="button" class="code-pill" id="channelBadge" title="Нажмите, чтобы скопировать ID">VB-....</button>
+    </header>
+
+    <div class="notice err" id="setupBox" hidden>
+      <div id="setupText"></div>
+      <div class="row" id="apiConfigRow">
+        <input type="url" id="apiUrlInput" placeholder="https://ваш-relay-сервер.onrender.com">
+        <button type="button" class="btn primary" id="saveApiBtn">Подключить</button>
+      </div>
+    </div>
+
+    <div class="tablist" role="tablist" aria-label="Разделы">
+      <button type="button" role="tab" id="tab-voice" aria-selected="true">Голос</button>
+      <button type="button" role="tab" id="tab-text" aria-selected="false">Текст</button>
+      <button type="button" role="tab" id="tab-pair" aria-selected="false">Подключить ИИ</button>
+    </div>
+
+    <section role="tabpanel" id="panel-voice" aria-labelledby="tab-voice">
+      <div class="card">
+        <button type="button" class="mic-btn" id="recBtn" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="9" y="3" width="6" height="12" rx="3"></rect>
+            <path d="M5 11a7 7 0 0 0 14 0"></path>
+            <line x1="12" y1="18" x2="12" y2="21"></line>
+            <line x1="9" y1="21" x2="15" y2="21"></line>
+          </svg>
+          <span id="recLabel">Говорить</span>
+        </button>
+        <div class="timer" id="recTimer">00:00</div>
+        <div class="status" id="recStatus">Подключение к твоему каналу Telegram...</div>
+        <div class="row center">
+          <button type="button" class="btn" id="speechBtn" hidden>Диктовка браузером</button>
+        </div>
+        <p class="hint">Совет: если телефон не даёт микрофон внутри WebView, просто отправь обычное голосовое сообщение прямо в чат этого бота. Оно мгновенно попадёт в твой же канал.</p>
+      </div>
+    </section>
+
+    <section role="tabpanel" id="panel-text" aria-labelledby="tab-text" hidden>
+      <div class="card left">
+        <label class="label" for="textInput">Напиши или продиктуй микрофоном клавиатуры</label>
+        <textarea id="textInput" placeholder="Сообщение для твоей нейронки..."></textarea>
+        <div class="row" style="justify-content: flex-end;">
+          <button type="button" class="btn" id="clearTextBtn">Очистить</button>
+          <button type="button" class="btn primary" id="sendTextBtn">Отправить в канал</button>
+        </div>
+        <div class="status" id="textStatus"></div>
+      </div>
+    </section>
+
+    <section role="tabpanel" id="panel-pair" aria-labelledby="tab-pair" hidden>
+      <div class="card left">
+        <div>
+          <div class="label">Твой личный ID канала (только для тебя)</div>
+          <div class="mono" id="pairChannelId">...</div>
+        </div>
+        <div>
+          <div class="label">Секретный ключ доступа</div>
+          <div class="mono" id="pairSecret">••••••••••••</div>
+          <div class="row" style="margin-top:8px;">
+            <button type="button" class="btn" id="toggleKeyBtn">Показать</button>
+            <button type="button" class="btn" id="copyKeyBtn">Копировать ключ</button>
+            <button type="button" class="btn danger" id="rotateKeyBtn">Сменить ключ</button>
+          </div>
+        </div>
+        <div>
+          <div class="label">Готовое задание для любой нейронки</div>
+          <div class="mono" id="pairPrompt">...</div>
+          <div class="row" style="margin-top:8px;">
+            <button type="button" class="btn primary" id="copyPromptBtn">Скопировать для ИИ</button>
+            <button type="button" class="btn danger" id="clearChannelBtn">Очистить канал</button>
+          </div>
+        </div>
+        <p class="hint">У каждого пользователя Telegram свой изолированный канал и свой ключ. Чужие люди и чужие ИИ не видят твои сообщения.</p>
+      </div>
+    </section>
+
+    <section style="display:flex;flex-direction:column;gap:8px;">
+      <div class="row" style="justify-content:space-between;align-items:center;">
+        <span class="label">Сообщения в канале</span>
+        <button type="button" class="btn" id="refreshBtn" style="padding:5px 10px;font-size:0.8rem;">Обновить</button>
+      </div>
+      <div id="msgList" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </section>
+  </main>
+
+  <script>
+  (() => {
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+    const initData = tg ? (tg.initData || "") : "";
+
+    const params = new URLSearchParams(location.search);
+    const paramApi = params.get("api");
+    if (paramApi) localStorage.setItem("tgvr_api_base", paramApi.replace(/\/+$/, ""));
+    let apiBase = (paramApi || localStorage.getItem("tgvr_api_base") || "").replace(/\/+$/, "");
+    // If served directly from relay backend (not GitHub Pages), same origin works automatically.
+    if (!apiBase && !location.hostname.endsWith(".github.io")) {
+      apiBase = location.origin;
+    }
+
+    let channel = null;
+    let showSecret = false;
+
+    const setupBox = document.getElementById("setupBox");
+    const setupText = document.getElementById("setupText");
+    const apiUrlInput = document.getElementById("apiUrlInput");
+    apiUrlInput.value = apiBase;
+
+    const tabs = [
+      document.getElementById("tab-voice"),
+      document.getElementById("tab-text"),
+      document.getElementById("tab-pair"),
+    ];
+    const panels = [
+      document.getElementById("panel-voice"),
+      document.getElementById("panel-text"),
+      document.getElementById("panel-pair"),
+    ];
+    tabs.forEach((t, i) => {
+      t.addEventListener("click", () => {
+        tabs.forEach((b, j) => {
+          b.setAttribute("aria-selected", String(i === j));
+          panels[j].hidden = i !== j;
+        });
+      });
+    });
+
+    function haptic(kind = "light") {
+      try { if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred(kind); } catch {}
+    }
+
+    function showError(msg, showApiInput = false) {
+      setupBox.hidden = false;
+      setupText.textContent = msg;
+      document.getElementById("apiConfigRow").hidden = !showApiInput;
+    }
+
+    async function apiFetch(path, opts = {}) {
+      if (!apiBase) throw new Error("Укажите адрес вашего relay-сервера.");
+      const headers = { ...(opts.headers || {}), "X-Telegram-Init-Data": initData };
+      const res = await fetch(apiBase + path, { ...opts, headers });
+      const data = await res.json().catch(() => ({ ok: false, error: "HTTP " + res.status }));
+      if (!res.ok || !data.ok) throw new Error(data.error || ("HTTP " + res.status));
+      return data;
+    }
+
+    function renderChannel() {
+      if (!channel) return;
+      document.getElementById("channelBadge").textContent = channel.channel_id;
+      document.getElementById("pairChannelId").textContent = channel.channel_id;
+      document.getElementById("pairSecret").textContent = showSecret ? channel.secret_key : "•".repeat(24);
+      document.getElementById("toggleKeyBtn").textContent = showSecret ? "Скрыть" : "Показать";
+      document.getElementById("pairPrompt").textContent = channel.ai_prompt;
+    }
+
+    function renderMessages(items) {
+      const box = document.getElementById("msgList");
+      box.textContent = "";
+      if (!items || !items.length) {
+        const p = document.createElement("p");
+        p.className = "hint";
+        p.textContent = "Пока пусто. Надиктуй фразу или открой вкладку «Подключить ИИ».";
+        box.appendChild(p);
+        return;
+      }
+      for (const m of items) {
+        const div = document.createElement("div");
+        div.className = "msg" + (m.role === "assistant" ? " ai" : "");
+        const meta = document.createElement("div");
+        meta.className = "meta";
+        const left = document.createElement("span");
+        const srcLabel = m.role === "assistant" ? "ИИ" : (m.kind === "voice" ? "Голос" : "Текст");
+        left.textContent = `#${m.seq} · ${srcLabel}` + (m.duration_sec ? ` · ${Math.round(m.duration_sec)} с` : "");
+        const right = document.createElement("span");
+        right.textContent = new Date(m.created_at * 1000).toLocaleTimeString("ru-RU");
+        meta.append(left, right);
+        div.appendChild(meta);
+        const body = document.createElement("div");
+        body.textContent = m.text || (m.has_audio ? "[Аудиофайл готов для твоей ИИ]" : "");
+        div.appendChild(body);
+        box.appendChild(div);
+      }
+    }
+
+    async function loadMe() {
+      const recStatus = document.getElementById("recStatus");
+      if (!initData) {
+        showError("Открой это приложение через кнопку в Telegram-боте, чтобы получить личный защищённый канал.", !apiBase);
+        recStatus.textContent = "Ожидается запуск внутри Telegram.";
+        return;
+      }
+      if (!apiBase) {
+        showError("Укажите HTTPS-адрес вашего relay-сервера (из деплоя Render или своего сервера):", true);
+        recStatus.textContent = "Не задан адрес relay-сервера.";
+        return;
+      }
+      try {
+        const data = await apiFetch("/api/v1/me");
+        channel = data.channel;
+        setupBox.hidden = true;
+        document.getElementById("recBtn").disabled = false;
+        recStatus.className = "status ok";
+        recStatus.textContent = `Канал ${channel.channel_id} готов. Нажми «Говорить».`;
+        renderChannel();
+        renderMessages(data.messages);
+      } catch (err) {
+        showError("Ошибка подключения к relay-серверу: " + err.message, true);
+        recStatus.className = "status err";
+        recStatus.textContent = "Нет подключения: " + err.message;
+      }
+    }
+
+    document.getElementById("saveApiBtn").addEventListener("click", () => {
+      const v = apiUrlInput.value.trim().replace(/\/+$/, "");
+      if (!v) return;
+      apiBase = v;
+      localStorage.setItem("tgvr_api_base", apiBase);
+      loadMe();
+    });
+    document.getElementById("refreshBtn").addEventListener("click", loadMe);
+    document.getElementById("channelBadge").addEventListener("click", async () => {
+      if (channel) await navigator.clipboard.writeText(channel.channel_id);
+      haptic("light");
+    });
+    document.getElementById("toggleKeyBtn").addEventListener("click", () => {
+      showSecret = !showSecret;
+      renderChannel();
+    });
+    document.getElementById("copyKeyBtn").addEventListener("click", async () => {
+      if (channel) await navigator.clipboard.writeText(channel.secret_key);
+      haptic("medium");
+    });
+    document.getElementById("copyPromptBtn").addEventListener("click", async () => {
+      if (!channel) return;
+      await navigator.clipboard.writeText(channel.ai_prompt);
+      const btn = document.getElementById("copyPromptBtn");
+      btn.textContent = "Скопировано!";
+      haptic("medium");
+      setTimeout(() => { btn.textContent = "Скопировать для ИИ"; }, 1800);
+    });
+    document.getElementById("rotateKeyBtn").addEventListener("click", async () => {
+      try {
+        const data = await apiFetch("/api/v1/me/rotate-key", { method: "POST" });
+        channel = data.channel;
+        showSecret = true;
+        renderChannel();
+        haptic("heavy");
+      } catch (err) { showError(err.message, false); }
+    });
+    document.getElementById("clearChannelBtn").addEventListener("click", async () => {
+      try {
+        await apiFetch("/api/v1/me/clear", { method: "POST" });
+        loadMe();
+        haptic("medium");
+      } catch (err) { showError(err.message, false); }
+    });
+
+    // Voice recording
+    const recBtn = document.getElementById("recBtn");
+    const recLabel = document.getElementById("recLabel");
+    const recTimer = document.getElementById("recTimer");
+    const recStatus = document.getElementById("recStatus");
+    let recorder = null;
+    let stream = null;
+    let chunks = [];
+    let timerId = null;
+    let startTs = 0;
+
+    function pickMime() {
+      if (!window.MediaRecorder) return "";
+      for (const m of ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"]) {
+        if (MediaRecorder.isTypeSupported(m)) return m;
+      }
+      return "";
+    }
+    function stopRec() {
+      if (timerId) { clearInterval(timerId); timerId = null; }
+      recBtn.classList.remove("rec");
+      recLabel.textContent = "Говорить";
+      if (recorder && recorder.state !== "inactive") recorder.stop();
+      if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
+    }
+    async function startRec() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        recStatus.className = "status err";
+        recStatus.textContent = "WebView не дал микрофон. Отправь обычное голосовое сообщение в чат бота!";
+        return;
+      }
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      } catch (err) {
+        recStatus.className = "status err";
+        recStatus.textContent = "Нет доступа к микрофону: " + err.message + ". Можно отправить голосовое в чат бота.";
+        return;
+      }
+      const mime = pickMime();
+      chunks = [];
+      recorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+      recorder.ondataavailable = (ev) => { if (ev.data && ev.data.size > 0) chunks.push(ev.data); };
+      recorder.onstop = async () => {
+        const type = recorder.mimeType || mime || "audio/webm";
+        const ext = type.includes("mp4") ? "m4a" : (type.includes("ogg") ? "ogg" : "webm");
+        const fd = new FormData();
+        fd.append("audio", new Blob(chunks, { type }), `voice.${ext}`);
+        recBtn.disabled = true;
+        recStatus.className = "status";
+        recStatus.textContent = "Отправляю в твой канал...";
+        try {
+          const data = await apiFetch("/api/v1/me/voice", { method: "POST", body: fd });
+          recStatus.className = "status ok";
+          recStatus.textContent = data.transcribed
+            ? `Отправлено #${data.item.seq}: «${data.item.text.slice(0, 100)}»`
+            : `Аудио #${data.item.seq} в канале! Твоя ИИ может его забрать.`;
+          haptic("medium");
+          loadMe();
+        } catch (err) {
+          recStatus.className = "status err";
+          recStatus.textContent = "Ошибка отправки: " + err.message;
+        } finally {
+          recBtn.disabled = false;
+        }
+      };
+      recorder.start(250);
+      startTs = Date.now();
+      recTimer.textContent = "00:00";
+      timerId = setInterval(() => {
+        const s = Math.floor((Date.now() - startTs) / 1000);
+        recTimer.textContent = `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+        if (s >= 120) stopRec();
+      }, 500);
+      recBtn.classList.add("rec");
+      recLabel.textContent = "Стоп";
+      recStatus.className = "status";
+      recStatus.textContent = "Записываю...";
+      haptic("light");
+    }
+    recBtn.addEventListener("click", () => {
+      if (recorder && recorder.state === "recording") stopRec();
+      else startRec();
+    });
+
+    // Optional Web Speech API
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const speechBtn = document.getElementById("speechBtn");
+    if (SpeechRec) {
+      speechBtn.hidden = false;
+      let rec = null;
+      speechBtn.addEventListener("click", () => {
+        if (rec) { rec.stop(); return; }
+        rec = new SpeechRec();
+        rec.lang = "ru-RU";
+        speechBtn.textContent = "Слушаю...";
+        rec.onresult = async (ev) => {
+          const text = ev.results[0][0].transcript.trim();
+          if (!text) return;
+          try {
+            const data = await apiFetch("/api/v1/me/text", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ text, source: "miniapp_speech" }),
+            });
+            recStatus.className = "status ok";
+            recStatus.textContent = `Отправлено #${data.item.seq}: «${text.slice(0, 100)}»`;
+            loadMe();
+          } catch (err) {
+            recStatus.className = "status err";
+            recStatus.textContent = err.message;
+          }
+        };
+        rec.onend = () => { rec = null; speechBtn.textContent = "Диктовка браузером"; };
+        rec.start();
+      });
+    }
+
+    // Text tab
+    document.getElementById("sendTextBtn").addEventListener("click", async () => {
+      const inp = document.getElementById("textInput");
+      const st = document.getElementById("textStatus");
+      const text = inp.value.trim();
+      if (!text) return;
+      try {
+        const data = await apiFetch("/api/v1/me/text", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text, source: "miniapp_text" }),
+        });
+        inp.value = "";
+        st.className = "status ok";
+        st.textContent = `Отправлено #${data.item.seq}.`;
+        haptic("light");
+        loadMe();
+      } catch (err) {
+        st.className = "status err";
+        st.textContent = err.message;
+      }
+    });
+    document.getElementById("clearTextBtn").addEventListener("click", () => {
+      document.getElementById("textInput").value = "";
+      document.getElementById("textStatus").textContent = "";
+    });
+
+    loadMe();
+  })();
+  </script>
+</body>
+</html>

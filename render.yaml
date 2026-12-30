@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: tg-voice-relay
+    runtime: docker
+    plan: free
+    region: frankfurt
+    autoDeploy: true
+    healthCheckPath: /healthz
+    envVars:
+      - key: BOT_MODE
+        value: webhook
+      - key: BOT_TOKEN
+        sync: false
+      - key: MINIAPP_URL
+        sync: false
+      - key: WEBHOOK_SECRET
+        generateValue: true
+      - key: MESSAGE_TTL_SEC
+        value: "86400"
+      - key: GROQ_API_KEY
+        sync: false
