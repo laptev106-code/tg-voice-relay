@@ -199,6 +199,7 @@ class RelayApp:
         r.add_get("/api/v1/channel/{channel_id}/messages", self.handle_channel_messages)
         r.add_get("/api/v1/channel/{channel_id}/audio/{msg_id}", self.handle_channel_audio)
         r.add_post("/api/v1/channel/{channel_id}/reply", self.handle_channel_reply)
+        r.add_post("/api/v1/channel/{channel_id}/reply-voice", self.handle_channel_reply_voice)
         r.add_delete("/api/v1/channel/{channel_id}/messages/{msg_id}", self.handle_channel_delete_msg)
         r.add_delete("/api/v1/channel/{channel_id}/messages", self.handle_channel_clear)
 
@@ -508,6 +509,68 @@ class RelayApp:
         if self.bot:
             try:
                 await self.bot.send_message(int(ch["chat_id"]), text[:4096])
+                tg_sent = True
+            except Exception as exc:
+                tg_error = str(exc)
+        return web.json_response({"ok": True, "item": item, "telegram_sent": tg_sent, "telegram_error": tg_error})
+
+    async def handle_channel_reply_voice(self, request: web.Request) -> web.Response:
+        """Accept voice reply audio from AI/PC and deliver it to user's Telegram chat + Mini App."""
+        ch = self._authenticate_channel(request)
+        reader = await request.multipart()
+        audio_bytes = bytearray()
+        caption = ""
+        filename = "reply.ogg"
+        content_type = "audio/ogg"
+        found = False
+        while True:
+            part = await reader.next()
+            if part is None:
+                break
+            if part.name == "caption" or part.name == "text":
+                caption = (await part.text()).strip()[:1024]
+                continue
+            if part.name != "audio":
+                continue
+            found = True
+            filename = part.filename or filename
+            content_type = part.headers.get("Content-Type", content_type)
+            while True:
+                chunk = await part.read_chunk(65536)
+                if not chunk:
+                    break
+                audio_bytes.extend(chunk)
+                if len(audio_bytes) > MAX_AUDIO_BYTES:
+                    return web.json_response({"ok": False, "error": "audio_too_large"}, status=413)
+            break
+
+        if not found or len(audio_bytes) < 256:
+            return web.json_response({"ok": False, "error": "empty_audio"}, status=400)
+
+        ext = _ext_from_meta(filename, content_type)
+        raw = bytes(audio_bytes)
+        cid = str(ch["channel_id"])
+        item = self.store.add_message(
+            channel_id=cid,
+            kind="voice",
+            source="ai_voice_reply",
+            text=caption,
+            role="assistant",
+            audio_bytes=raw,
+            audio_ext=ext,
+            audio_mime=content_type,
+        )
+        tg_sent = False
+        tg_error = ""
+        if self.bot:
+            try:
+                await self.bot.send_voice(
+                    int(ch["chat_id"]),
+                    raw,
+                    filename=f"reply{ext}",
+                    mime=content_type,
+                    caption=caption,
+                )
                 tg_sent = True
             except Exception as exc:
                 tg_error = str(exc)

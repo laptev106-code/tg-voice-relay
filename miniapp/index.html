@@ -399,8 +399,39 @@
         meta.append(left, right);
         div.appendChild(meta);
         const body = document.createElement("div");
-        body.textContent = m.text || (m.has_audio ? "[Аудиофайл готов для твоей ИИ]" : "");
+        body.textContent = m.text || (m.has_audio ? (m.role === "assistant" ? "Голосовой ответ от ИИ:" : "[Аудиофайл]") : "");
         div.appendChild(body);
+        if (m.has_audio) {
+          const playBtn = document.createElement("button");
+          playBtn.type = "button";
+          playBtn.className = "btn";
+          playBtn.style.alignSelf = "flex-start";
+          playBtn.style.padding = "6px 10px";
+          playBtn.style.fontSize = "0.82rem";
+          playBtn.textContent = "Прослушать";
+          playBtn.addEventListener("click", async () => {
+            playBtn.disabled = true;
+            playBtn.textContent = "Загрузка...";
+            try {
+              const res = await fetch(`${apiBase}/api/v1/me/audio/${m.id}`, {
+                headers: { "X-Telegram-Init-Data": initData },
+              });
+              if (!res.ok) throw new Error("HTTP " + res.status);
+              const blobUrl = URL.createObjectURL(await res.blob());
+              const audio = document.createElement("audio");
+              audio.controls = true;
+              audio.autoplay = true;
+              audio.src = blobUrl;
+              audio.style.width = "100%";
+              audio.style.height = "34px";
+              playBtn.replaceWith(audio);
+            } catch (err) {
+              playBtn.disabled = false;
+              playBtn.textContent = "Ошибка: " + err.message;
+            }
+          });
+          div.appendChild(playBtn);
+        }
         box.appendChild(div);
       }
     }

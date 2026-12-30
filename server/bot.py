@@ -77,6 +77,27 @@ class TelegramBotClient:
             payload["reply_markup"] = reply_markup
         return (await self.call("sendMessage", payload))["result"]
 
+    async def send_voice(
+        self,
+        chat_id: int,
+        audio_bytes: bytes,
+        filename: str = "reply.ogg",
+        mime: str = "audio/ogg",
+        caption: str = "",
+    ) -> dict[str, Any]:
+        sess = await self._get_session()
+        form = aiohttp.FormData()
+        form.add_field("chat_id", str(int(chat_id)))
+        if caption:
+            form.add_field("caption", caption[:1024])
+        form.add_field("voice", audio_bytes, filename=filename, content_type=mime or "audio/ogg")
+        url = f"{self._base}/sendVoice"
+        async with sess.post(url, data=form) as resp:
+            data = await resp.json()
+            if not data.get("ok"):
+                raise RuntimeError(f"Telegram API sendVoice failed: {data}")
+            return data["result"]
+
     async def get_updates(self, offset: int = 0, timeout: int = 25) -> list[dict[str, Any]]:
         payload = {"offset": int(offset), "timeout": int(timeout), "allowed_updates": ["message"]}
         return (await self.call("getUpdates", payload)).get("result", [])

@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import argparse
+import asyncio
 import json
+import mimetypes
+import secrets
 import shutil
 import subprocess
 import sys
@@ -44,6 +47,58 @@ def _download_file(url: str, key: str, dest: Path, timeout: int = 30) -> None:
         dest.write_bytes(resp.read())
 
 
+def _upload_voice_reply(url: str, key: str, audio_path: Path, caption: str = "", timeout: int = 40) -> dict:
+    boundary = f"----tgvr{secrets.token_hex(8)}"
+    mime = mimetypes.guess_type(audio_path.name)[0] or "audio/ogg"
+    if audio_path.suffix.lower() == ".ogg":
+        mime = "audio/ogg"
+    parts = bytearray()
+    if caption:
+        parts.extend(f"--{boundary}\r\n".encode("utf-8"))
+        parts.extend(b'Content-Disposition: form-data; name="caption"\r\n\r\n')
+        parts.extend(caption.encode("utf-8") + b"\r\n")
+    parts.extend(f"--{boundary}\r\n".encode("utf-8"))
+    parts.extend(f'Content-Disposition: form-data; name="audio"; filename="{audio_path.name}"\r\n'.encode("utf-8"))
+    parts.extend(f"Content-Type: {mime}\r\n\r\n".encode("utf-8"))
+    parts.extend(audio_path.read_bytes() + b"\r\n")
+    parts.extend(f"--{boundary}--\r\n".encode("utf-8"))
+    req = urllib.request.Request(
+        url,
+        data=bytes(parts),
+        headers={
+            "User-Agent": "tg-voice-relay-client/1.0",
+            "Authorization": f"Bearer {key}",
+            "Content-Type": f"multipart/form-data; boundary={boundary}",
+        },
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def _synthesize_ogg_opus(text: str, out_ogg: Path, voice: str = "ru-RU-DmitryNeural") -> bool:
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        return False
+    try:
+        import edge_tts
+    except ImportError:
+        return False
+    with tempfile.NamedTemporaryFile(suffix=".mp3", delete=False) as tf:
+        mp3_path = Path(tf.name)
+    try:
+        asyncio.run(edge_tts.Communicate(text, voice).save(str(mp3_path)))
+        proc = subprocess.run(
+            [ffmpeg, "-nostdin", "-loglevel", "error", "-y", "-i", str(mp3_path), "-ac", "1", "-ar", "48000", "-c:a", "libopus", "-b:a", "32k", str(out_ogg)],
+            capture_output=True,
+            timeout=60,
+            check=False,
+        )
+        return proc.returncode == 0 and out_ogg.exists() and out_ogg.stat().st_size > 256
+    finally:
+        mp3_path.unlink(missing_ok=True)
+
+
 def _transcribe_local(audio_path: Path, model_obj, language: str) -> str:
     ffmpeg = shutil.which("ffmpeg")
     if not ffmpeg or model_obj is None or np is None:
@@ -70,7 +125,10 @@ def main() -> int:
     parser.add_argument("--url", required=True, help="Relay base URL, e.g. https://your-relay.onrender.com")
     parser.add_argument("--channel", required=True, help="Channel ID, e.g. VB-4K9M-X2")
     parser.add_argument("--key", required=True, help="Channel secret key from Mini App")
-    parser.add_argument("--reply", help="Send a reply message straight to the user's Telegram chat and exit")
+    parser.add_argument("--reply", help="Send a text reply message straight to the user's Telegram chat and exit")
+    parser.add_argument("--speak-reply", help="Synthesize Russian voice reply (edge-tts -> OGG Opus) and send to Telegram chat")
+    parser.add_argument("--reply-voice-file", help="Send an existing audio file (.ogg/.mp3/.wav) as voice reply to Telegram chat")
+    parser.add_argument("--voice", default="ru-RU-DmitryNeural", help="TTS voice for --speak-reply")
     parser.add_argument("--once", action="store_true", help="Fetch pending messages once and exit")
     parser.add_argument("--after", type=int, default=0, help="Fetch messages with seq > after")
     parser.add_argument("--wait", type=int, default=20, help="Long-poll timeout seconds")
@@ -89,6 +147,24 @@ def main() -> int:
         out = _http_json(f"{base}/api/v1/channel/{cid}/reply", method="POST", key=key, body={"text": args.reply})
         print(json.dumps(out, ensure_ascii=False))
         return 0
+
+    if args.reply_voice_file:
+        out = _upload_voice_reply(f"{base}/api/v1/channel/{cid}/reply-voice", key, Path(args.reply_voice_file), caption=args.speak_reply or "")
+        print(json.dumps(out, ensure_ascii=False))
+        return 0
+
+    if args.speak_reply:
+        with tempfile.NamedTemporaryFile(suffix=".ogg", delete=False) as tf:
+            ogg_path = Path(tf.name)
+        try:
+            if not _synthesize_ogg_opus(args.speak_reply, ogg_path, voice=args.voice):
+                print("[!] Для голосовой отправки нужны edge-tts и ffmpeg.", file=sys.stderr)
+                return 1
+            out = _upload_voice_reply(f"{base}/api/v1/channel/{cid}/reply-voice", key, ogg_path, caption=args.speak_reply[:200])
+            print(json.dumps(out, ensure_ascii=False))
+            return 0
+        finally:
+            ogg_path.unlink(missing_ok=True)
 
     model_obj = None
     if args.transcribe:

@@ -39,10 +39,15 @@ def make_init_data(user_id: int, first_name: str, username: str, bot_token: str 
 class MockBot:
     def __init__(self) -> None:
         self.sent: list[tuple[int, str, dict | None]] = []
+        self.voices: list[tuple[int, int, str]] = []
 
     async def send_message(self, chat_id: int, text: str, reply_markup=None):
         self.sent.append((chat_id, text, reply_markup))
         return {"message_id": len(self.sent)}
+
+    async def send_voice(self, chat_id: int, audio_bytes: bytes, filename: str = "reply.ogg", mime: str = "audio/ogg", caption: str = ""):  # noqa: ARG002
+        self.voices.append((chat_id, len(audio_bytes), caption))
+        return {"message_id": len(self.voices)}
 
     async def download_file_by_id(self, file_id: str, max_bytes: int = 10_000_000):  # noqa: ARG002
         return b"OggS" + b"\x00" * 512 + file_id.encode("utf-8"), f"voice/{file_id}.oga"
@@ -176,6 +181,24 @@ async def run_all_tests() -> None:
             assert mock_bot.sent[-1][0] == 111 and mock_bot.sent[-1][1] == "Принято, выполняю"
             print("[PASS] AI reply routed back to user Telegram chat")
 
+            # 9b. AI voice reply (PC -> Phone) routes to Alice and is blocked for Bob
+            vfd_bad = FormData()
+            vfd_bad.add_field("audio", b"OggS" + b"\x22" * 400, filename="reply.ogg", content_type="audio/ogg")
+            rv_bad = await client.post(f"/api/v1/channel/{ch_a}/reply-voice", headers={"Authorization": f"Bearer {key_b}"}, data=vfd_bad)
+            assert rv_bad.status == 403
+
+            vfd = FormData()
+            vfd.add_field("caption", "Голосовой ответ")
+            vfd.add_field("audio", b"OggS" + b"\x22" * 400, filename="reply.ogg", content_type="audio/ogg")
+            rv_ok = await client.post(f"/api/v1/channel/{ch_a}/reply-voice", headers={"Authorization": f"Bearer {key_a}"}, data=vfd)
+            rv_json = await rv_ok.json()
+            assert rv_ok.status == 200 and rv_json["telegram_sent"] is True
+            assert mock_bot.voices[-1] == (111, 404, "Голосовой ответ")
+            # Mini App owner can fetch assistant voice clip
+            ma_audio = await client.get(f"/api/v1/me/audio/{rv_json['item']['id']}", headers={"X-Telegram-Init-Data": init_a})
+            assert ma_audio.status == 200 and len(await ma_audio.read()) == 404
+            print("[PASS] AI voice reply (PC -> Phone TG + Mini App) isolated & verified")
+
             # 10. Key rotation immediately invalidates old key
             rot = await (await client.post("/api/v1/me/rotate-key", headers={"X-Telegram-Init-Data": init_a})).json()
             new_key_a = rot["channel"]["secret_key"]
@@ -195,7 +218,7 @@ async def run_all_tests() -> None:
             print("[PASS] Channel clear removes DB records and audio files")
 
         store.close()
-    print("\nALL 11 TG VOICE RELAY TESTS PASSED")
+    print("\nALL 12 TG VOICE RELAY TESTS PASSED")
 
 
 if __name__ == "__main__":
